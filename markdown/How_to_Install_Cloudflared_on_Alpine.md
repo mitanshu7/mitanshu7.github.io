@@ -5,7 +5,7 @@ subtitle: "**For Raspberry Pi Zero 2W**"
 author: "_Mitanshu Sukhwani_"
 date: "`2025-06-07`"
 lang: en
-mainfont: 'Helvetica'
+mainfont: "Helvetica"
 
 # 2. Metadata / SEO
 description: "Guide to install and run Cloudflared on Alpine Linux for Raspberry Pi Zero 2W using OpenRC. Includes tunnel setup, systemd replacement with OpenRC, and startup configuration."
@@ -107,13 +107,70 @@ doas rc-update add cloudflared default
 
 # Start the service immediately
 doas rc-service cloudflared start
-
 ```
 
 That's it! You have successfully installed and set up Cloudflared on your system.
 
+## Update cloudflared
+
+To update the binary, ssh into the machine. Use a method that does not depend on the cloudflared tunnel as we are going to turn that off.
+
+I used [Tailscale](https://tailscale.com/) for this.
+
+```bash
+# Install Tailscale
+doas apk add tailscale
+
+# Start their service
+doas rc-service tailscale start
+
+# Turn on the client and login
+doas tailscale up
+
+# Enable ssh via Tailscale. Also enable the same from Admin panel.
+doas tailscale set --ssh
+```
+
+From your personal device, login to alpine using Tailscale:
+
+```bash
+tailscale ssh alpine
+```
+
+And issue the following update commands:
+
+```bash
+# Turn off the service
+doas rc-service cloudflared stop
+
+# Replace the binary
+doas wget https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64 -O /usr/bin/cloudflared
+
+# Restart the service
+doas rc-service cloudflared start
+```
+
+Feel free to turn off Tailscale after this as it takes about 40MB of RAM out of measly 417MB available on Pi Zero 2W.
+
+```bash
+doas rc-service tailscale stop
+```
+
+I have been using the [Browser-rendered SSH terminal](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-browser-rendering/) via `cloudflared`. It barely takes 5MB of RAM.
+
 ## Troubleshooting
 
-If you encounter any issues while following this guide, please check the official [Cloudflared documentation](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/install-and-setup/installation) for further help.
+If you encounter any issues while following this guide, please check the official [Cloudflared documentation](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) for further help.
 
-Checkout OpenRC service init guide: https://github.com/OpenRC/openrc/blob/master/service-script-guide.md
+Also checkout: [OpenRC Service Script Writing Guide](https://github.com/OpenRC/openrc/blob/master/service-script-guide.md)
+
+## Tip for future self
+
+If you change places, and you need to connect to a new wifi, edit the `/etc/wpa_supplicant/wpa_supplicant.conf` file on the SD card and add this in the bottom:
+
+```bash
+network={
+        ssid="New place wifi name"
+        psk="very_strong_password"
+}
+```

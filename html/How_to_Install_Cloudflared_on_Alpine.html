@@ -330,13 +330,61 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="
 <span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="ex">doas</span> rc-service cloudflared start</span></code></pre></div>
 <p>That’s it! You have successfully installed and set up Cloudflared on
 your system.</p>
+<h2 id="update-cloudflared">Update cloudflared</h2>
+<p>To update the binary, ssh into the machine. Use a method that does
+not depend on the cloudflared tunnel as we are going to turn that
+off.</p>
+<p>I used <a href="https://tailscale.com/">Tailscale</a> for this.</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Install Tailscale</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">doas</span> apk add tailscale</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Start their service</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="ex">doas</span> rc-service tailscale start</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Turn on the client and login</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="ex">doas</span> tailscale up</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Enable ssh via Tailscale. Also enable the same from Admin panel.</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="ex">doas</span> tailscale set <span class="at">--ssh</span></span></code></pre></div>
+<p>From your personal device, login to alpine using Tailscale:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">tailscale</span> ssh alpine</span></code></pre></div>
+<p>And issue the following update commands:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Turn off the service</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">doas</span> rc-service cloudflared stop</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Replace the binary</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="ex">doas</span> wget https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64 <span class="at">-O</span> /usr/bin/cloudflared</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Restart the service</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="ex">doas</span> rc-service cloudflared start</span></code></pre></div>
+<p>Feel free to turn off Tailscale after this as it takes about 40MB of
+RAM out of measly 417MB available on Pi Zero 2W.</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">doas</span> rc-service tailscale stop</span></code></pre></div>
+<p>I have been using the <a
+href="https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-browser-rendering/">Browser-rendered
+SSH terminal</a> via <code>cloudflared</code>. It barely takes 5MB of
+RAM.</p>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <p>If you encounter any issues while following this guide, please check
 the official <a
-href="https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/install-and-setup/installation">Cloudflared
+href="https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/">Cloudflared
 documentation</a> for further help.</p>
-<p>Checkout OpenRC service init guide:
-https://github.com/OpenRC/openrc/blob/master/service-script-guide.md</p>
+<p>Also checkout: <a
+href="https://github.com/OpenRC/openrc/blob/master/service-script-guide.md">OpenRC
+Service Script Writing Guide</a></p>
+<h2 id="tip-for-future-self">Tip for future self</h2>
+<p>If you change places, and you need to connect to a new wifi, edit the
+<code>/etc/wpa_supplicant/wpa_supplicant.conf</code> file on the SD card
+and add this in the bottom:</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="va">network</span><span class="op">=</span>{</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>        <span class="va">ssid</span><span class="op">=</span><span class="st">&quot;New place wifi name&quot;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>        <span class="va">psk</span><span class="op">=</span><span class="st">&quot;very_strong_password&quot;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="er">}</span></span></code></pre></div>
 <div style="text-align: center;"><p>Please <a href="mailto:mitanshu.sukhwani@gmail.com">email me</a> with any feedback/comments/suggestions!</p></div>
 <div style="text-align: center;"><a href="../index.html"><i>Back to Home</i></a></div>
 </body>
